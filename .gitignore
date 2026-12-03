@@ -22,3 +22,9 @@
 *_log.txt
 *.bak
 *.before_*
+# Additional imported projects
+Objects/
+Listings/
+__MACOSX/
+JLinkLog.txt
+JLinkSettings.ini
