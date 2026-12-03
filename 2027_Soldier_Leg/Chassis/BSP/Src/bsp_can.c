@@ -1,4 +1,6 @@
 #include "bsp_can.h"
+#include "FreeRTOS.h"
+#include "task.h"
 
 /*******************************************************************************************************
 CAN滤波器配置以及CAN初始化：H723 使用 FDCAN
@@ -21,13 +23,13 @@ uint8_t FDCAN_Init(FDCAN_HandleTypeDef *hfdcan, uint32_t fifo)
 			if (HAL_FDCAN_ActivateNotification(
             hfdcan, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, 0) != HAL_OK)
         return HAL_ERROR;
-}
-else
-{
-    if (HAL_FDCAN_ActivateNotification(
+		}
+		else
+	  {
+			if (HAL_FDCAN_ActivateNotification(
             hfdcan, FDCAN_IT_RX_FIFO1_NEW_MESSAGE, 0) != HAL_OK)
         return HAL_ERROR;
-}
+		}
 			
     // 配置过滤器；如果配置操作失败，返回错误
     if (HAL_FDCAN_ConfigFilter(hfdcan, &fdcan_filter) != HAL_OK)
@@ -43,6 +45,49 @@ else
 
     return HAL_OK;
 }
+
+/*******************************************************************************************************
+发送前的仲裁
+********************************************************************************************************/
+volatile uint32_t Can1_TxFailCount = 0;
+volatile uint32_t Can2_TxFailCount = 0;
+volatile uint32_t Can3_TxFailCount = 0;
+/* 当前用于任务上下文，不在中断中调用。 */
+HAL_StatusTypeDef FDCAN_TrySend(FDCAN_HandleTypeDef *hfdcan,
+																const FDCAN_TxHeaderTypeDef *header,
+																const uint8_t *data)
+{
+    HAL_StatusTypeDef result;
+
+		//确保在进行这个函数的时候，没有别的任务会向这个FD_CAN递交数据
+    taskENTER_CRITICAL();
+
+		//将报文交给FDCAN外设
+		//HAL_OK，提交成功
+		//非HAL_OK，提交失败，说明此时这个FDCAN外设在处理别的信息
+    result = HAL_FDCAN_AddMessageToTxFifoQ(hfdcan, header, data);
+
+			//如果是Can1的数据
+    if (hfdcan->Instance == FDCAN1 && result != HAL_OK)
+    {
+        Can1_TxFailCount++; //用来判断CAN是否一直发送失败
+    }
+		//如果是Can2的数据
+    if (hfdcan->Instance == FDCAN2 && result != HAL_OK)
+    {
+        Can2_TxFailCount++; //用来判断CAN是否一直发送失败
+    }
+		//如果是Can3的数据
+    if (hfdcan->Instance == FDCAN3 && result != HAL_OK)
+    {
+        Can3_TxFailCount++; //用来判断CAN是否一直发送失败
+    }
+
+    taskEXIT_CRITICAL();
+
+    return result;
+}
+
 
 /*******************************************************************************************************
 CAN发送
@@ -61,7 +106,7 @@ uint8_t FDCAN_CLASSIC_TxMessage(FDCAN_HandleTypeDef *hfdcan, uint32_t id, uint8_
     
     tx_header.FDFormat = FDCAN_CLASSIC_CAN;       // 经典CAN格式
     tx_header.BitRateSwitch = FDCAN_BRS_OFF;      // 关闭速率切换
-    if (HAL_FDCAN_AddMessageToTxFifoQ(hfdcan, &tx_header, data) != HAL_OK)
+    if (FDCAN_TrySend(hfdcan, &tx_header, data) != HAL_OK)
         return 1;
 
     return 0;
@@ -87,7 +132,7 @@ uint8_t FDCAN_BRS_TxMessage(FDCAN_HandleTypeDef *hfdcan, uint32_t id, uint8_t le
     tx_header.FDFormat = FDCAN_FD_CAN;           // CAN FD格式
     tx_header.BitRateSwitch = FDCAN_BRS_ON;      // 开启数据阶段速率切换
 
-    if (HAL_FDCAN_AddMessageToTxFifoQ(hfdcan, &tx_header, data) != HAL_OK)
+    if (FDCAN_TrySend(hfdcan, &tx_header, data) != HAL_OK)
         return 1;
 
     return 0;

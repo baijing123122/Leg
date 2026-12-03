@@ -53,8 +53,8 @@ void Can_Power_Read(FDCAN_HandleTypeDef *hcan) //‘∂≥Ã÷°
 	power_tx_message.DataLength = FDCAN_DLC_BYTES_0;
 	
 	power_tx_message.FDFormat = FDCAN_CLASSIC_CAN;
-    power_tx_message.BitRateSwitch = FDCAN_BRS_OFF;
-    HAL_FDCAN_AddMessageToTxFifoQ(hcan, &power_tx_message, power_can_send_data);
+  power_tx_message.BitRateSwitch = FDCAN_BRS_OFF;
+	FDCAN_TrySend(hcan, &power_tx_message, power_can_send_data);
 }
 
 /*******************************************************************************************************
@@ -70,6 +70,6 @@ void Can_Err_Read(FDCAN_HandleTypeDef *hfdcan) //‘∂≥Ã÷°
 	power_tx_message.DataLength = FDCAN_DLC_BYTES_0;
 	
 	power_tx_message.FDFormat = FDCAN_CLASSIC_CAN;
-    power_tx_message.BitRateSwitch = FDCAN_BRS_OFF;
-    HAL_FDCAN_AddMessageToTxFifoQ(hfdcan, &power_tx_message, power_can_send_data);
+  power_tx_message.BitRateSwitch = FDCAN_BRS_OFF;
+  FDCAN_TrySend(hfdcan, &power_tx_message, power_can_send_data);
 }

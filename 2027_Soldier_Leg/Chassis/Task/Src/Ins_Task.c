@@ -56,15 +56,13 @@ void INS_Init(void)
 
 }
 
-float a_dt;
 
 void INS_Task(void)
 {
     static uint32_t count = 0;
     const float gravity[3] = {0, 0, 9.81f};
     dt = DWT_GetDeltaT(&INS_DWT_Count);
-    t += dt;
-		a_dt = dt;
+    t += dt;		
 		
     // ins update
     if ((count % 1) == 0)

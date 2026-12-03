@@ -24,6 +24,18 @@
 
 #define INS_TASK_PERIOD 1
 
+#define INS_TIMEOUT_MS 10U  // 初始候选值，后续结合实际周期验证
+
+typedef struct
+{
+	uint32_t last_good_tick;
+	uint32_t error_count;
+	bool ready;
+	bool status;
+}INS_ERO_t;
+
+extern INS_ERO_t INS_ERO;
+
 typedef struct
 {
     float q[4]; // 四元数估计值
